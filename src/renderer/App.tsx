@@ -39,6 +39,13 @@ export default function App() {
   }, [setSystemTheme])
 
   useEffect(() => {
+    const unsub = window.clui.onWindowShown(() => {
+      useSessionStore.getState().setIsExpanded(true)
+    })
+    return unsub
+  }, [])
+
+  useEffect(() => {
     useSessionStore.getState().initStaticInfo().then(() => {
       const homeDir = useSessionStore.getState().staticInfo?.homePath || '~'
       const tab = useSessionStore.getState().tabs[0]
@@ -257,13 +264,13 @@ export default function App() {
             data-clui-ui
             className="overflow-hidden flex flex-col drag-region"
             animate={{
-              width: isExpanded ? cardExpandedWidth : cardCollapsedWidth,
-              marginBottom: isExpanded ? 10 : -14,
-              marginLeft: isExpanded ? 0 : cardCollapsedMargin,
-              marginRight: isExpanded ? 0 : cardCollapsedMargin,
-              background: isExpanded ? colors.containerBg : colors.containerBgCollapsed,
+              width: cardExpandedWidth,
+              marginBottom: 10,
+              marginLeft: 0,
+              marginRight: 0,
+              background: colors.containerBg,
               borderColor: colors.containerBorder,
-              boxShadow: isExpanded ? colors.cardShadow : colors.cardShadowCollapsed,
+              boxShadow: colors.cardShadow,
             }}
             transition={TRANSITION}
             style={{
@@ -271,7 +278,7 @@ export default function App() {
               borderStyle: 'solid',
               borderRadius: 20,
               position: 'relative',
-              zIndex: isExpanded ? 20 : 10,
+              zIndex: 20,
             }}
           >
             {/* Tab strip — always mounted */}
@@ -283,8 +290,8 @@ export default function App() {
             <motion.div
               initial={false}
               animate={{
-                height: isExpanded ? 'auto' : 0,
-                opacity: isExpanded ? 1 : 0,
+                height: 'auto',
+                opacity: 1,
               }}
               transition={TRANSITION}
               className="overflow-hidden no-drag"

@@ -18,10 +18,10 @@
 import { EventEmitter } from 'events'
 import { homedir } from 'os'
 import { join } from 'path'
-import { execSync } from 'child_process'
 import { appendFileSync, chmodSync, existsSync, statSync } from 'fs'
 import type { NormalizedEvent, RunOptions, EnrichedError } from '../../shared/types'
 import { getCliEnv } from '../cli-env'
+import { findClaudeBinary } from './binary-finder'
 
 // node-pty is a native module — require at runtime to avoid Vite bundling issues
 // eslint-disable-next-line @typescript-eslint/no-var-requires
@@ -279,7 +279,7 @@ export class PtyRunManager extends EventEmitter {
 
   constructor() {
     super()
-    this.claudeBinary = this._findClaudeBinary()
+    this.claudeBinary = findClaudeBinary()
     this._ensureSpawnHelperExecutable()
     log(`Claude binary: ${this.claudeBinary}`)
   }
@@ -287,59 +287,44 @@ export class PtyRunManager extends EventEmitter {
   /**
    * node-pty prebuilt spawn-helper may lose execute bit depending on install/archive flow.
    * Ensure it's executable at runtime to avoid "posix_spawnp failed".
+   * On Windows, the spawn-helper is a .exe file — just check it exists.
    */
   private _ensureSpawnHelperExecutable(): void {
     try {
       const pkgPath = require.resolve('node-pty/package.json')
       const path = require('path') as typeof import('path')
+      const helperName = process.platform === 'win32' ? 'conpty_console_list_agent' : 'spawn-helper'
+      const helperExt = process.platform === 'win32' ? '.exe' : ''
       const helperPath = path.join(
         path.dirname(pkgPath),
         'prebuilds',
         `${process.platform}-${process.arch}`,
-        'spawn-helper',
+        `${helperName}${helperExt}`,
       )
-      if (!existsSync(helperPath)) return
-      const st = statSync(helperPath)
-      const isExecutable = (st.mode & 0o111) !== 0
-      if (!isExecutable) {
-        chmodSync(helperPath, 0o755)
-        log(`Fixed spawn-helper permissions: ${helperPath}`)
+      if (!existsSync(helperPath)) {
+        log(`spawn-helper not found at ${helperPath}`)
+        return
+      }
+      if (process.platform !== 'win32') {
+        const st = statSync(helperPath)
+        const isExecutable = (st.mode & 0o111) !== 0
+        if (!isExecutable) {
+          chmodSync(helperPath, 0o755)
+          log(`Fixed spawn-helper permissions: ${helperPath}`)
+        }
       }
     } catch (err) {
       log(`spawn-helper permission check failed: ${(err as Error).message}`)
     }
   }
 
-  private _findClaudeBinary(): string {
-    const candidates = [
-      '/usr/local/bin/claude',
-      '/opt/homebrew/bin/claude',
-      join(homedir(), '.npm-global/bin/claude'),
-    ]
-
-    for (const c of candidates) {
-      try {
-        execSync(`test -x "${c}"`, { stdio: 'ignore' })
-        return c
-      } catch {}
-    }
-
-    try {
-      return execSync('/bin/zsh -ilc "whence -p claude"', { encoding: 'utf-8', env: getCliEnv() }).trim()
-    } catch {}
-
-    try {
-      return execSync('/bin/bash -lc "which claude"', { encoding: 'utf-8', env: getCliEnv() }).trim()
-    } catch {}
-
-    return 'claude'
-  }
-
   private _getEnv(): NodeJS.ProcessEnv {
     const env = getCliEnv()
-    const binDir = this.claudeBinary.substring(0, this.claudeBinary.lastIndexOf('/'))
+    const separator = process.platform === 'win32' ? '\\' : '/'
+    const pathSep = process.platform === 'win32' ? ';' : ':'
+    const binDir = this.claudeBinary.substring(0, this.claudeBinary.lastIndexOf(separator))
     if (env.PATH && !env.PATH.includes(binDir)) {
-      env.PATH = `${binDir}:${env.PATH}`
+      env.PATH = `${binDir}${pathSep}${env.PATH}`
     }
 
     return env

@@ -1,4 +1,4 @@
-import { app, BrowserWindow, ipcMain, dialog, screen, globalShortcut, Tray, Menu, nativeImage, nativeTheme, shell, systemPreferences, session } from 'electron'
+import { app, BrowserWindow, ipcMain, dialog, screen, globalShortcut, Tray, Menu, nativeImage, nativeTheme, shell, session } from 'electron'
 import { join } from 'path'
 import { existsSync, readdirSync, statSync, createReadStream } from 'fs'
 import { createInterface } from 'readline'
@@ -61,6 +61,12 @@ let lastWindowBounds: Electron.Rectangle | null = null
 
 // Feature flag: enable PTY interactive permissions transport
 const INTERACTIVE_PTY = process.env.CLUI_INTERACTIVE_PERMISSIONS_PTY === '1'
+
+const isMac = process.platform === 'darwin'
+const isWin = process.platform === 'win32'
+
+const iconFile = isMac ? 'icon.icns' : 'icon.ico'
+const iconPath = join(__dirname, '../../resources', iconFile)
 
 const controlPlane = new ControlPlane(INTERACTIVE_PTY)
 
@@ -142,7 +148,8 @@ function createWindow(): void {
     height: PILL_HEIGHT,
     x,
     y,
-    ...(process.platform === 'darwin' ? { type: 'panel' as const } : {}),  // NSPanel — non-activating, joins all spaces
+    ...(isMac ? { type: 'panel' as const } : {}),
+    ...(isWin ? { titleBarStyle: 'hidden' as const, title: 'Clui CC' } : {}),
     frame: false,
     transparent: true,
     resizable: false,
@@ -150,10 +157,11 @@ function createWindow(): void {
     alwaysOnTop: true,
     skipTaskbar: true,
     hasShadow: false,
-    roundedCorners: true,
+    thickFrame: false,
+    roundedCorners: !isMac,
     backgroundColor: '#00000000',
     show: false,
-    icon: join(__dirname, '../../resources/icon.icns'),
+    icon: iconPath,
     webPreferences: {
       preload: join(__dirname, '../preload/index.js'),
       sandbox: true,
@@ -167,7 +175,9 @@ function createWindow(): void {
 
   // Belt-and-suspenders: panel already joins all spaces and floats,
   // but explicit flags ensure correct behavior on older Electron builds.
-  mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  if (isMac) {
+    mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  }
   mainWindow.setAlwaysOnTop(true, 'screen-saver')
   mainWindow.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
   mainWindow.webContents.on('will-navigate', (event) => {
@@ -212,7 +222,9 @@ function showWindow(source = 'unknown'): void {
   // Always re-assert space membership — the flag can be lost after hide/show cycles
   // and must be set before show() so the window joins the active Space, not its
   // last-known Space.
-  mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  if (isMac) {
+    mainWindow.setVisibleOnAllWorkspaces(true, { visibleOnFullScreen: true })
+  }
 
   if (SPACES_DEBUG) {
     const b = mainWindow.getBounds()
@@ -424,13 +436,20 @@ ipcMain.handle(IPC.LIST_SESSIONS, async (_e, projectPath?: string) => {
   try {
     const cwd = projectPath || process.cwd()
     // Validate projectPath — reject null bytes, newlines, non-absolute paths
-    if (/[\0\r\n]/.test(cwd) || !cwd.startsWith('/')) {
+    const isAbsolute = isWin
+      ? /^[a-zA-Z]:[\\/]/.test(cwd)
+      : cwd.startsWith('/')
+    if (/[\0\r\n]/.test(cwd) || !isAbsolute) {
       log(`LIST_SESSIONS: rejected invalid projectPath: ${cwd}`)
       return []
     }
     // Claude stores project sessions at ~/.claude/projects/<encoded-path>/
     // Path encoding: replace all '/' with '-' (leading '/' becomes leading '-')
-    const encodedPath = cwd.replace(/\//g, '-')
+    // On Windows, replace ':' and '\\' with '-' as well
+    let encodedPath = cwd.replace(/\//g, '-')
+    if (isWin) {
+      encodedPath = encodedPath.replace(/:/g, '-').replace(/\\/g, '-')
+    }
     const sessionsDir = join(homedir(), '.claude', 'projects', encodedPath)
     if (!existsSync(sessionsDir)) {
       log(`LIST_SESSIONS: directory not found: ${sessionsDir}`)
@@ -519,11 +538,17 @@ ipcMain.handle(IPC.LOAD_SESSION, async (_e, arg: { sessionId: string; projectPat
   try {
     const cwd = projectPath || process.cwd()
     // Validate projectPath — reject null bytes, newlines, non-absolute paths
-    if (/[\0\r\n]/.test(cwd) || !cwd.startsWith('/')) {
+    const isAbsolutePath = isWin
+      ? /^[a-zA-Z]:[\\/]/.test(cwd)
+      : cwd.startsWith('/')
+    if (/[\0\r\n]/.test(cwd) || !isAbsolutePath) {
       log(`LOAD_SESSION: rejected invalid projectPath: ${cwd}`)
       return []
     }
-    const encodedPath = cwd.replace(/\//g, '-')
+    let encodedPath = cwd.replace(/\//g, '-')
+    if (isWin) {
+      encodedPath = encodedPath.replace(/:/g, '-').replace(/\\/g, '-')
+    }
     const filePath = join(homedir(), '.claude', 'projects', encodedPath, `${sessionId}.jsonl`)
     if (!existsSync(filePath)) return []
 
@@ -577,12 +602,9 @@ ipcMain.handle(IPC.LOAD_SESSION, async (_e, arg: { sessionId: string; projectPat
 
 ipcMain.handle(IPC.SELECT_DIRECTORY, async () => {
   if (!mainWindow) return null
-  // macOS: activate app so unparented dialog appears on top (not behind other apps).
-  // Unparented avoids modal dimming on the transparent overlay.
-  // Activation is fine here — user is actively interacting with CLUI.
-  if (process.platform === 'darwin') app.focus()
+  if (isMac) app.focus()
   const options = { properties: ['openDirectory'] as const }
-  const result = process.platform === 'darwin'
+  const result = isMac
     ? await dialog.showOpenDialog(options)
     : await dialog.showOpenDialog(mainWindow, options)
   return result.canceled ? null : result.filePaths[0]
@@ -603,8 +625,7 @@ ipcMain.handle(IPC.OPEN_EXTERNAL, async (_event, url: string) => {
 
 ipcMain.handle(IPC.ATTACH_FILES, async () => {
   if (!mainWindow) return null
-  // macOS: activate app so unparented dialog appears on top
-  if (process.platform === 'darwin') app.focus()
+  if (isMac) app.focus()
   const options = {
     properties: ['openFile', 'multiSelections'],
     filters: [
@@ -613,7 +634,7 @@ ipcMain.handle(IPC.ATTACH_FILES, async () => {
       { name: 'Code', extensions: ['ts', 'tsx', 'js', 'jsx', 'py', 'rs', 'go', 'md', 'json', 'yaml', 'toml'] },
     ],
   }
-  const result = process.platform === 'darwin'
+  const result = isMac
     ? await dialog.showOpenDialog(options)
     : await dialog.showOpenDialog(mainWindow, options)
   if (result.canceled || result.filePaths.length === 0) return null
@@ -657,6 +678,7 @@ ipcMain.handle(IPC.ATTACH_FILES, async () => {
 
 ipcMain.handle(IPC.TAKE_SCREENSHOT, async () => {
   if (!mainWindow) return null
+  if (!isMac) return null
 
   if (SPACES_DEBUG) snapshotWindowState('screenshot pre-hide')
   mainWindow.hide()
@@ -767,17 +789,28 @@ ipcMain.handle(IPC.TRANSCRIBE_AUDIO, async (_event, audioBase64: string) => {
     writeFileSync(tmpWav, buf)
     mark('decode+write_wav', t0)
 
-    // Find whisper backend in priority order: whisperkit-cli (Apple Silicon CoreML) → whisper-cli (whisper-cpp) → whisper (python)
+    // Find whisper backend in priority order
     t0 = Date.now()
-    const candidates = [
-      '/opt/homebrew/bin/whisperkit-cli',
-      '/usr/local/bin/whisperkit-cli',
-      '/opt/homebrew/bin/whisper-cli',
-      '/usr/local/bin/whisper-cli',
-      '/opt/homebrew/bin/whisper',
-      '/usr/local/bin/whisper',
-      join(homedir(), '.local/bin/whisper'),
-    ]
+    let candidates: string[]
+    if (isWin) {
+      candidates = [
+        join(homedir(), 'AppData', 'Local', 'Microsoft', 'WinGet', 'Packages', 'ggerganov.whisper.cpp_Microsoft.Winget.Source_8wekyb3d8bbwe', 'whisper-cli.exe'),
+        join(homedir(), '.local', 'bin', 'whisper-cli.exe'),
+        join(homedir(), '.local', 'bin', 'whisper.exe'),
+        'whisper-cli',
+        'whisper',
+      ]
+    } else {
+      candidates = [
+        '/opt/homebrew/bin/whisperkit-cli',
+        '/usr/local/bin/whisperkit-cli',
+        '/opt/homebrew/bin/whisper-cli',
+        '/usr/local/bin/whisper-cli',
+        '/opt/homebrew/bin/whisper',
+        '/usr/local/bin/whisper',
+        join(homedir(), '.local/bin/whisper'),
+      ]
+    }
 
     let whisperBin = ''
     for (const c of candidates) {
@@ -787,19 +820,30 @@ ipcMain.handle(IPC.TRANSCRIBE_AUDIO, async (_event, audioBase64: string) => {
 
     if (!whisperBin) {
       t0 = Date.now()
-      for (const name of ['whisperkit-cli', 'whisper-cli', 'whisper']) {
-        try {
-          whisperBin = await runExecFile('/bin/zsh', ['-lc', `whence -p ${name}`], 5000).then((s) => s.trim())
-          if (whisperBin) break
-        } catch {}
+      if (isWin) {
+        for (const name of ['whisper-cli', 'whisper']) {
+          try {
+            const found = await runExecFile('where', [name], 5000).then((s) => s.trim().split('\n')[0])
+            if (found) { whisperBin = found; break }
+          } catch {}
+        }
+      } else {
+        for (const name of ['whisperkit-cli', 'whisper-cli', 'whisper']) {
+          try {
+            whisperBin = await runExecFile('/bin/zsh', ['-lc', `whence -p ${name}`], 5000).then((s) => s.trim())
+            if (whisperBin) break
+          } catch {}
+        }
       }
       mark('probe_binary_whence', t0)
     }
 
     if (!whisperBin) {
-      const hint = process.arch === 'arm64'
-        ? 'brew install whisperkit-cli   (or: brew install whisper-cpp)'
-        : 'brew install whisper-cpp'
+      const hint = isWin
+        ? 'Download whisper.cpp from https://github.com/ggerganov/whisper.cpp/releases'
+        : process.arch === 'arm64'
+          ? 'brew install whisperkit-cli   (or: brew install whisper-cpp)'
+          : 'brew install whisper-cpp'
       return {
         error: `Whisper not found. Install with:\n  ${hint}`,
         transcript: null,
@@ -859,16 +903,25 @@ ipcMain.handle(IPC.TRANSCRIBE_AUDIO, async (_event, audioBase64: string) => {
     } else if (isWhisperCpp) {
       // whisper-cpp: whisper-cli -m model -f file --no-timestamps
       // Find model file — prefer multilingual (auto-detect language) over .en (English-only)
-      const modelCandidates = [
-        join(homedir(), '.local/share/whisper/ggml-base.bin'),
-        join(homedir(), '.local/share/whisper/ggml-tiny.bin'),
-        '/opt/homebrew/share/whisper-cpp/models/ggml-base.bin',
-        '/opt/homebrew/share/whisper-cpp/models/ggml-tiny.bin',
-        join(homedir(), '.local/share/whisper/ggml-base.en.bin'),
-        join(homedir(), '.local/share/whisper/ggml-tiny.en.bin'),
-        '/opt/homebrew/share/whisper-cpp/models/ggml-base.en.bin',
-        '/opt/homebrew/share/whisper-cpp/models/ggml-tiny.en.bin',
-      ]
+      const modelCandidates = isWin
+        ? [
+            join(homedir(), '.local', 'share', 'whisper', 'ggml-base.bin'),
+            join(homedir(), '.local', 'share', 'whisper', 'ggml-tiny.bin'),
+            join(homedir(), '.local', 'share', 'whisper', 'ggml-base.en.bin'),
+            join(homedir(), '.local', 'share', 'whisper', 'ggml-tiny.en.bin'),
+            join(homedir(), 'whisper.cpp', 'models', 'ggml-base.bin'),
+            join(homedir(), 'whisper.cpp', 'models', 'ggml-tiny.bin'),
+          ]
+        : [
+            join(homedir(), '.local/share/whisper/ggml-base.bin'),
+            join(homedir(), '.local/share/whisper/ggml-tiny.bin'),
+            '/opt/homebrew/share/whisper-cpp/models/ggml-base.bin',
+            '/opt/homebrew/share/whisper-cpp/models/ggml-tiny.bin',
+            join(homedir(), '.local/share/whisper/ggml-base.en.bin'),
+            join(homedir(), '.local/share/whisper/ggml-tiny.en.bin'),
+            '/opt/homebrew/share/whisper-cpp/models/ggml-base.en.bin',
+            '/opt/homebrew/share/whisper-cpp/models/ggml-tiny.en.bin',
+          ]
 
       let modelPath = ''
       for (const m of modelCandidates) {
@@ -876,8 +929,11 @@ ipcMain.handle(IPC.TRANSCRIBE_AUDIO, async (_event, audioBase64: string) => {
       }
 
       if (!modelPath) {
+        const hint = isWin
+          ? 'mkdir %USERPROFILE%\\.local\\share\\whisper && curl -L -o %USERPROFILE%\\.local\\share\\whisper\\ggml-tiny.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin'
+          : 'mkdir -p ~/.local/share/whisper && curl -L -o ~/.local/share/whisper/ggml-tiny.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin'
         return {
-          error: 'Whisper model not found. Download with:\n  mkdir -p ~/.local/share/whisper && curl -L -o ~/.local/share/whisper/ggml-tiny.bin https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-tiny.bin',
+          error: `Whisper model not found. Download with:\n  ${hint}`,
           transcript: null,
         }
       }
@@ -970,7 +1026,7 @@ ipcMain.handle(IPC.GET_DIAGNOSTICS, () => {
 })
 
 ipcMain.handle(IPC.OPEN_IN_TERMINAL, (_event, arg: string | null | { sessionId?: string | null; projectPath?: string }) => {
-  const { execFile } = require('child_process')
+  const { execFile, execSync } = require('child_process')
   const claudeBin = 'claude'
 
   const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
@@ -992,37 +1048,37 @@ ipcMain.handle(IPC.OPEN_IN_TERMINAL, (_event, arg: string | null | { sessionId?:
   }
 
   // Sanitize projectPath — reject null bytes, newlines, and non-absolute paths
-  if (/[\0\r\n]/.test(projectPath) || !projectPath.startsWith('/')) {
+  const isAbsolutePath = isWin
+    ? /^[a-zA-Z]:[\\/]/.test(projectPath)
+    : projectPath.startsWith('/')
+  if (/[\0\r\n]/.test(projectPath) || !isAbsolutePath) {
     log(`OPEN_IN_TERMINAL: rejected invalid projectPath: ${projectPath}`)
     return false
   }
 
-  // Shell-safe single-quote escaping: replace ' with '\'' (end quote, escaped literal quote, reopen quote)
-  // Single quotes block all shell expansion ($, `, \, etc.) — unlike double quotes which allow $() and backticks
-  const shellSingleQuote = (s: string): string => "'" + s.replace(/'/g, "'\\''") + "'"
-  // AppleScript string escaping: backslashes doubled, double quotes escaped
-  const escapeAppleScript = (s: string): string => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
-
-  const safeDir = escapeAppleScript(shellSingleQuote(projectPath))
-
   let cmd: string
   if (sessionId) {
-    // sessionId is UUID-validated above, safe to embed directly
-    cmd = `cd ${safeDir} && ${claudeBin} --resume ${sessionId}`
+    cmd = `claude --resume ${sessionId}`
   } else {
-    cmd = `cd ${safeDir} && ${claudeBin}`
+    cmd = `claude`
   }
 
-  const script = `tell application "Terminal"
-  activate
-  do script "${cmd}"
-end tell`
-
   try {
-    execFile('/usr/bin/osascript', ['-e', script], (err: Error | null) => {
-      if (err) log(`Failed to open terminal: ${err.message}`)
-      else log(`Opened terminal with: ${cmd}`)
-    })
+    if (isWin) {
+      execFile('cmd', ['/c', 'start', 'cmd', '/k', `cd /d "${projectPath}" && ${cmd}`], (err: Error | null) => {
+        if (err) log(`Failed to open terminal: ${err.message}`)
+        else log(`Opened terminal with: ${cmd}`)
+      })
+    } else {
+      const shellSingleQuote = (s: string): string => "'" + s.replace(/'/g, "'\\''") + "'"
+      const escapeAppleScript = (s: string): string => s.replace(/\\/g, '\\\\').replace(/"/g, '\\"')
+      const safeDir = escapeAppleScript(shellSingleQuote(projectPath))
+      const script = `tell application "Terminal"\n  activate\n  do script "cd ${safeDir} && ${cmd}"\nend tell`
+      execFile('/usr/bin/osascript', ['-e', script], (err: Error | null) => {
+        if (err) log(`Failed to open terminal: ${err.message}`)
+        else log(`Opened terminal with: ${cmd}`)
+      })
+    }
     return true
   } catch (err: unknown) {
     log(`Failed to open terminal: ${err}`)
@@ -1067,7 +1123,9 @@ nativeTheme.on('updated', () => {
 // is never interrupted mid-session by a permission prompt.
 
 async function requestPermissions(): Promise<void> {
-  if (process.platform !== 'darwin') return
+  if (!isMac) return
+
+  const { systemPreferences } = require('electron')
 
   // ── Microphone (for voice input via Whisper) ──
   try {
@@ -1092,12 +1150,13 @@ app.whenReady().then(async () => {
   // macOS: become an accessory app. Accessory apps can have key windows (keyboard works)
   // without deactivating the currently active app (hover preserved in browsers).
   // This is how Spotlight, Alfred, Raycast work.
-  if (process.platform === 'darwin' && app.dock) {
+  if (isMac && app.dock) {
     app.dock.hide()
   }
 
-  // Request permissions upfront so the user is never interrupted mid-session.
-  await requestPermissions()
+  if (isMac) {
+    await requestPermissions()
+  }
 
   installContentSecurityPolicy()
 
@@ -1146,7 +1205,9 @@ app.whenReady().then(async () => {
 
   const trayIconPath = join(__dirname, '../../resources/trayTemplate.png')
   const trayIcon = nativeImage.createFromPath(trayIconPath)
-  trayIcon.setTemplateImage(true)
+  if (isMac) {
+    trayIcon.setTemplateImage(true)
+  }
   tray = new Tray(trayIcon)
   tray.setToolTip('Clui CC — Claude Code UI')
   tray.on('click', () => toggleWindow('tray click'))
@@ -1171,7 +1232,7 @@ app.on('will-quit', () => {
 })
 
 app.on('window-all-closed', () => {
-  if (process.platform !== 'darwin') {
+  if (!isMac) {
     app.quit()
   }
 })

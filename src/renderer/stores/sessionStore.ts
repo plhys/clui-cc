@@ -152,7 +152,7 @@ const initialTab = makeLocalTab()
 export const useSessionStore = create<State>((set, get) => ({
   tabs: [initialTab],
   activeTabId: initialTab.id,
-  isExpanded: false,
+  isExpanded: true,
   staticInfo: null,
   preferredModel: null,
   permissionMode: 'ask',
@@ -219,15 +219,10 @@ export const useSessionStore = create<State>((set, get) => ({
   selectTab: (tabId) => {
     const s = get()
     if (tabId === s.activeTabId) {
-      // Clicking the already-active tab: toggle global expand/collapse
-      const willExpand = !s.isExpanded
       set((prev) => ({
-        isExpanded: willExpand,
+        isExpanded: true,
         marketplaceOpen: false,
-        // Expanding = reading: clear unread flag
-        tabs: willExpand
-          ? prev.tabs.map((t) => t.id === tabId ? { ...t, hasUnread: false } : t)
-          : prev.tabs,
+        tabs: prev.tabs.map((t) => t.id === tabId ? { ...t, hasUnread: false } : t),
       }))
     } else {
       // Switching to a different tab: mark as read
@@ -242,15 +237,11 @@ export const useSessionStore = create<State>((set, get) => ({
   },
 
   toggleExpanded: () => {
-    const { activeTabId, isExpanded } = get()
-    const willExpand = !isExpanded
+    const { activeTabId } = get()
     set((s) => ({
-      isExpanded: willExpand,
+      isExpanded: true,
       marketplaceOpen: false,
-      // Expanding = reading: clear unread flag for the active tab
-      tabs: willExpand
-        ? s.tabs.map((t) => t.id === activeTabId ? { ...t, hasUnread: false } : t)
-        : s.tabs,
+      tabs: s.tabs.map((t) => t.id === activeTabId ? { ...t, hasUnread: false } : t),
     }))
   },
 
@@ -259,7 +250,7 @@ export const useSessionStore = create<State>((set, get) => ({
     if (s.marketplaceOpen) {
       set({ marketplaceOpen: false })
     } else {
-      set({ isExpanded: false, marketplaceOpen: true })
+      set({ isExpanded: true, marketplaceOpen: true })
       get().loadMarketplace()
     }
   },
