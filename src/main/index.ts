@@ -149,7 +149,7 @@ function createWindow(): void {
     x,
     y,
     ...(isMac ? { type: 'panel' as const } : {}),
-    ...(isWin ? { titleBarStyle: 'hidden' as const, title: 'Clui CC' } : {}),
+    ...(isWin ? { title: 'Clui CC' } : {}),
     frame: false,
     transparent: true,
     resizable: false,
@@ -194,6 +194,25 @@ function createWindow(): void {
       mainWindow?.webContents.openDevTools({ mode: 'detach' })
     }
   })
+
+  if (isWin) {
+    const TITLEBAR_HACK = 32
+    const applyShape = () => {
+      const w = mainWindow
+      if (!w || w.isDestroyed()) return
+      const [width, height] = w.getSize()
+      w.setShape([{
+        x: 0,
+        y: TITLEBAR_HACK,
+        width,
+        height: Math.max(1, height - TITLEBAR_HACK),
+      }])
+    }
+    applyShape()
+    mainWindow.on('resize', applyShape)
+    mainWindow.on('focus', applyShape)
+    mainWindow.on('blur', applyShape)
+  }
 
   let forceQuit = false
   app.on('before-quit', () => { forceQuit = true })
