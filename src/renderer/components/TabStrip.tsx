@@ -117,7 +117,7 @@ export function TabStrip() {
           onClick={() => createTab()}
           className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full transition-colors"
           style={{ color: colors.textTertiary }}
-          title="New tab"
+          title="新建标签页"
         >
           <Plus size={14} />
         </button>

@@ -89,7 +89,7 @@ export function PermissionCard({ tabId, permission, queueLength = 1 }: Props) {
         >
           <ShieldWarning size={12} style={{ color: colors.statusPermission }} />
           <span className="text-[11px] font-semibold" style={{ color: colors.statusPermission }}>
-            Permission Required
+            需要权限
           </span>
         </div>
 
@@ -180,7 +180,7 @@ export function PermissionCard({ tabId, permission, queueLength = 1 }: Props) {
                   color: colors.accent,
                 }}
               >
-                +{queueLength - 1} more
+                +{queueLength - 1} 更多
               </span>
             )}
           </div>

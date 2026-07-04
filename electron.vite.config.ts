@@ -21,7 +21,8 @@ export default defineConfig({
       outDir: 'dist/preload',
       rollupOptions: {
         input: {
-          index: resolve(__dirname, 'src/preload/index.ts')
+          index: resolve(__dirname, 'src/preload/index.ts'),
+          'pet-preload': resolve(__dirname, 'src/main/pet/pet-preload.ts'),
         }
       }
     }
@@ -33,7 +34,9 @@ export default defineConfig({
       outDir: resolve(__dirname, 'dist/renderer'),
       rollupOptions: {
         input: {
-          index: resolve(__dirname, 'src/renderer/index.html')
+          index: resolve(__dirname, 'src/renderer/index.html'),
+          pet: resolve(__dirname, 'src/renderer/pet/index.html'),
+          'pet-bubble': resolve(__dirname, 'src/renderer/pet-bubble/index.html'),
         }
       }
     }

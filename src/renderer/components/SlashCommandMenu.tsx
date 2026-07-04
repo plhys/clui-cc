@@ -14,12 +14,12 @@ export interface SlashCommand {
 }
 
 export const SLASH_COMMANDS: SlashCommand[] = [
-  { command: '/clear', description: 'Clear conversation history', icon: <Trash size={13} /> },
-  { command: '/cost', description: 'Show token usage and cost', icon: <CurrencyDollar size={13} /> },
-  { command: '/model', description: 'Show current model info', icon: <Cpu size={13} /> },
-  { command: '/mcp', description: 'Show MCP server status', icon: <HardDrives size={13} /> },
-  { command: '/skills', description: 'Show available skills', icon: <Sparkle size={13} /> },
-  { command: '/help', description: 'Show available commands', icon: <Question size={13} /> },
+  { command: '/clear', description: '清除对话历史', icon: <Trash size={13} /> },
+  { command: '/cost', description: '显示用量与费用', icon: <CurrencyDollar size={13} /> },
+  { command: '/model', description: '显示当前模型信息', icon: <Cpu size={13} /> },
+  { command: '/mcp', description: '显示 MCP 服务器状态', icon: <HardDrives size={13} /> },
+  { command: '/skills', description: '显示可用技能', icon: <Sparkle size={13} /> },
+  { command: '/help', description: '显示可用命令', icon: <Question size={13} /> },
 ]
 
 interface Props {

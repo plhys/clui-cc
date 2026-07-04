@@ -73,7 +73,7 @@ function ModelPicker() {
           color: colors.textTertiary,
           cursor: isBusy ? 'not-allowed' : 'pointer',
         }}
-        title={isBusy ? 'Stop the task to change model' : 'Switch model'}
+        title={isBusy ? '请先停止任务再切换模型' : '切换模型'}
       >
         {activeLabel}
         <CaretDown size={10} style={{ opacity: 0.6 }} />
@@ -178,10 +178,10 @@ function PermissionModePicker() {
           color: colors.textTertiary,
           cursor: 'pointer',
         }}
-        title="Permission mode (global)"
+        title="权限模式（全局）"
       >
         <ShieldCheck size={11} weight={isAuto ? 'fill' : 'regular'} />
-        {isAuto ? 'Auto' : 'Ask'}
+        {isAuto ? '自动' : '询问'}
         <CaretDown size={10} style={{ opacity: 0.6 }} />
       </button>
 
@@ -218,7 +218,7 @@ function PermissionModePicker() {
             >
               <span className="flex items-center gap-1.5">
                 <ShieldCheck size={12} />
-                Ask
+                询问
               </span>
               {!isAuto && <Check size={12} style={{ color: colors.accent }} />}
             </button>
@@ -235,7 +235,7 @@ function PermissionModePicker() {
             >
               <span className="flex items-center gap-1.5">
                 <ShieldCheck size={12} weight="fill" />
-                Auto
+                自动
               </span>
               {isAuto && <Check size={12} style={{ color: colors.accent }} />}
             </button>
@@ -321,7 +321,7 @@ export function StatusBar() {
 
   const dirTooltip = tab.hasChosenDirectory
     ? [tab.workingDirectory, ...tab.additionalDirs].join('\n')
-    : 'Using home directory by default — click to choose a folder'
+    : '默认使用家目录 — 点击选择文件夹'
 
   return (
     <div
@@ -373,13 +373,13 @@ export function StatusBar() {
             }}
           >
             <div className="py-1.5 px-1">
-              {/* Base directory */}
+              {/* 基础目录 */}
               <div className="px-2 py-1">
                 <div className="text-[9px] uppercase tracking-wider mb-1" style={{ color: colors.textTertiary }}>
                   Base directory
                 </div>
                 <div className="text-[11px] truncate" style={{ color: tab.hasChosenDirectory ? colors.textSecondary : colors.textMuted }} title={tab.hasChosenDirectory ? tab.workingDirectory : 'No folder selected — defaults to home directory'}>
-                  {tab.hasChosenDirectory ? tab.workingDirectory : 'None (defaults to ~)'}
+                  {tab.hasChosenDirectory ? tab.workingDirectory : '无（默认为 ~）'}
                 </div>
               </div>
 
@@ -389,7 +389,7 @@ export function StatusBar() {
                   <div className="mx-2 my-1" style={{ height: 1, background: colors.popoverBorder }} />
                   <div className="px-2 py-1">
                     <div className="text-[9px] uppercase tracking-wider mb-1" style={{ color: colors.textTertiary }}>
-                      Added directories
+                      已添加的目录
                     </div>
                     {tab.additionalDirs.map((dir) => (
                       <div key={dir} className="flex items-center justify-between py-0.5 group">
@@ -400,7 +400,7 @@ export function StatusBar() {
                           onClick={() => removeDirectory(dir)}
                           className="flex-shrink-0 opacity-50 hover:opacity-100 transition-opacity"
                           style={{ color: colors.textTertiary }}
-                          title="Remove directory"
+                          title="移除目录"
                         >
                           <X size={10} />
                         </button>
@@ -419,7 +419,7 @@ export function StatusBar() {
                 style={{ color: colors.accent }}
               >
                 <Plus size={10} />
-                Add directory...
+                添加目录...
               </button>
             </div>
           </motion.div>,
@@ -435,15 +435,15 @@ export function StatusBar() {
         <PermissionModePicker />
       </div>
 
-      {/* Right — Open in CLI */}
+      {/* Right — 在终端中打开 */}
       <div className="flex items-center gap-1.5 flex-shrink-0">
         <button
           onClick={handleOpenInTerminal}
           className="flex items-center gap-1 text-[11px] rounded-full px-2 py-0.5 transition-colors"
           style={{ color: colors.textTertiary }}
-          title="Open this session in Terminal"
+          title="在终端中打开此会话"
         >
-          Open in CLI
+          在终端中打开
           <Terminal size={11} />
         </button>
       </div>

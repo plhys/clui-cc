@@ -34,7 +34,7 @@ export function MarketplacePanel() {
     const sorted = [...tagCounts.entries()]
       .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))
       .map(([tag]) => tag)
-    return ['All', ...sorted, 'Installed']
+    return ['All', ...sorted, '已安装']
   }, [catalog])
 
   // Debounced search
@@ -108,16 +108,16 @@ export function MarketplacePanel() {
           <HeadCircuit size={20} weight="regular" style={{ color: colors.accent }} />
           <div>
             <div style={{ fontSize: 13, fontWeight: 700, color: colors.textPrimary }}>
-              Skills Marketplace
+              技能市场
             </div>
             <div style={{ fontSize: 11, color: colors.textTertiary, marginTop: 2 }}>
-              Install skills and plugins without leaving CLUI
+              无需离开 CLUI 即可安装技能和插件
             </div>
           </div>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
           <span style={{ fontSize: 11, color: colors.textTertiary }}>
-            {filtered.length} result{filtered.length === 1 ? '' : 's'}
+            {filtered.length} 个结果
           </span>
           <button
             onClick={() => loadMarketplace(true)}
@@ -130,7 +130,7 @@ export function MarketplacePanel() {
               display: 'flex',
               borderRadius: 4,
             }}
-            title="Refresh marketplace"
+            title="刷新市场"
             onMouseEnter={(e) => (e.currentTarget.style.color = colors.textPrimary)}
             onMouseLeave={(e) => (e.currentTarget.style.color = colors.textTertiary)}
           >
@@ -151,7 +151,7 @@ export function MarketplacePanel() {
         </div>
       </div>
 
-      {/* Search + Build your own */}
+      {/* Search + 自己创建 */}
       <div style={{ padding: '12px 18px 10px', display: 'flex', gap: 8, alignItems: 'center' }}>
         <div style={{
           display: 'flex',
@@ -167,7 +167,7 @@ export function MarketplacePanel() {
           <MagnifyingGlass size={13} style={{ color: colors.textTertiary, flexShrink: 0 }} />
           <input
             type="text"
-            placeholder="Search skills, tags, authors..."
+            placeholder="搜索技能、标签、作者..."
             value={localSearch}
             onChange={handleSearchChange}
             style={{
@@ -200,7 +200,7 @@ export function MarketplacePanel() {
           onMouseLeave={(e) => { e.currentTarget.style.borderColor = colors.accentBorderMedium }}
         >
           <Compass size={12} weight="regular" />
-          Build your own
+          自己创建
         </button>
       </div>
 
@@ -338,11 +338,11 @@ function PluginCard({ plugin, status, colors, expanded, onToggleExpand, scrollCo
     if (!expanded) setShowConfirm(false)
   }, [expanded])
 
-  const safeName = plugin.name || 'Unnamed plugin'
-  const safeDescription = plugin.description || 'No description provided.'
-  const safeCategory = plugin.category || 'Other'
-  const safeMarketplace = plugin.marketplace || 'Marketplace'
-  const safeAuthor = plugin.author || 'Unknown'
+  const safeName = plugin.name || '未命名插件'
+  const safeDescription = plugin.description || '未提供描述。'
+  const safeCategory = plugin.category || '其他'
+  const safeMarketplace = plugin.marketplace || '市场'
+  const safeAuthor = plugin.author || '未知'
   const safeRepo = plugin.repo || 'unknown/repo'
   const safeVersion = plugin.version || 'n/a'
 
@@ -358,7 +358,7 @@ function PluginCard({ plugin, status, colors, expanded, onToggleExpand, scrollCo
         display: 'flex',
         borderRadius: 4,
       }}
-      title="View source on GitHub"
+      title="在 GitHub 上查看源代码"
       onMouseEnter={(e) => (e.currentTarget.style.color = colors.textPrimary)}
       onMouseLeave={(e) => (e.currentTarget.style.color = colors.textTertiary)}
     >
@@ -424,7 +424,7 @@ function PluginCard({ plugin, status, colors, expanded, onToggleExpand, scrollCo
             {safeDescription}
           </div>
           <div style={{ fontSize: 10, color: colors.textTertiary, marginTop: 8 }}>
-            {safeRepo} · by {safeAuthor} · v{safeVersion}
+            {safeRepo} · 作者 {safeAuthor} · v{safeVersion}
           </div>
 
           {/* Confirm panel or installing status */}
@@ -434,7 +434,7 @@ function PluginCard({ plugin, status, colors, expanded, onToggleExpand, scrollCo
               background: colors.surfacePrimary, border: `1px solid ${colors.containerBorder}`,
             }}>
               <div style={{ fontSize: 10, color: colors.textTertiary, marginBottom: 4 }}>
-                {plugin.isSkillMd ? 'Will install to:' : 'Will run:'}
+                {plugin.isSkillMd ? '安装至：' : '执行命令：'}
               </div>
               <div style={{
                 fontSize: 10, fontFamily: 'monospace', color: colors.textSecondary,
@@ -455,7 +455,7 @@ function PluginCard({ plugin, status, colors, expanded, onToggleExpand, scrollCo
                     cursor: 'pointer', fontFamily: 'inherit',
                   }}
                 >
-                  Confirm Install
+                  确认安装
                 </button>
                 <button
                   onClick={handleCancel}
@@ -466,7 +466,7 @@ function PluginCard({ plugin, status, colors, expanded, onToggleExpand, scrollCo
                     cursor: 'pointer', fontFamily: 'inherit',
                   }}
                 >
-                  Cancel
+                  取消
                 </button>
               </div>
             </div>
@@ -485,7 +485,7 @@ function PluginCard({ plugin, status, colors, expanded, onToggleExpand, scrollCo
               >
                 <SpinnerGap size={14} style={{ color: colors.accent }} />
               </motion.div>
-              <span style={{ fontSize: 11, color: colors.textSecondary }}>Installing plugin...</span>
+              <span style={{ fontSize: 11, color: colors.textSecondary }}>正在安装插件...</span>
             </div>
           )}
         </div>
@@ -515,7 +515,7 @@ function PluginCard({ plugin, status, colors, expanded, onToggleExpand, scrollCo
               {safeDescription}
             </div>
             <div style={{ fontSize: 10, color: colors.textTertiary, marginTop: 8 }}>
-              {safeRepo} · by {safeAuthor} · v{safeVersion}
+              {safeRepo} · 作者 {safeAuthor} · v{safeVersion}
             </div>
           </div>
           <div style={{ flexShrink: 0, display: 'flex', alignItems: 'center', gap: 6 }}>
@@ -553,7 +553,7 @@ function StatusButton({ status, colors, onClick, onUninstall }: {
             transition: 'all 0.15s',
           }}
         >
-          {hovered ? 'Uninstall' : 'Installed'}
+          {hovered ? '卸载' : '已安装'}
         </button>
       )
     case 'installing':
@@ -571,7 +571,7 @@ function StatusButton({ status, colors, onClick, onUninstall }: {
           >
             <SpinnerGap size={10} />
           </motion.div>
-          Installing...
+          安装中...
         </span>
       )
     case 'failed':
@@ -585,7 +585,7 @@ function StatusButton({ status, colors, onClick, onUninstall }: {
             whiteSpace: 'nowrap',
           }}
         >
-          Failed — Retry
+          失败 — 重试
         </button>
       )
     default:
@@ -603,7 +603,7 @@ function StatusButton({ status, colors, onClick, onUninstall }: {
           onMouseEnter={(e) => (e.currentTarget.style.background = colors.accentSoft)}
           onMouseLeave={(e) => (e.currentTarget.style.background = colors.accentLight)}
         >
-          Install
+          安装
         </button>
       )
   }
@@ -683,7 +683,7 @@ function ErrorState({ error, colors, onRetry }: {
           display: 'inline-flex', alignItems: 'center', gap: 4,
         }}
       >
-        <ArrowClockwise size={11} /> Retry
+        <ArrowClockwise size={11} /> 重试
       </button>
     </div>
   )
@@ -695,7 +695,7 @@ function EmptyState({ colors }: { colors: ReturnType<typeof useColors> }) {
       padding: '24px 10px', textAlign: 'center',
       fontSize: 11, color: colors.textTertiary,
     }}>
-      No plugins match your search
+      没有匹配搜索条件的插件
     </div>
   )
 }

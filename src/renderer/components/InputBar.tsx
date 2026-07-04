@@ -51,7 +51,7 @@ export function InputBar() {
   const showSlashMenu = slashFilter !== null && !isConnecting
   const skillCommands: SlashCommand[] = (tab?.sessionSkills || []).map((skill) => ({
     command: `/${skill}`,
-    description: `Run skill: ${skill}`,
+    description: `运行技能: ${skill}`,
     icon: <span className="text-[11px]">✦</span>,
   }))
 
@@ -162,7 +162,7 @@ export function InputBar() {
     switch (cmd.command) {
       case '/clear':
         clearTab()
-        addSystemMessage('Conversation cleared.')
+        addSystemMessage('对话已清除。')
         break
       case '/cost': {
         if (tab?.lastResult) {
@@ -173,7 +173,7 @@ export function InputBar() {
           }
           addSystemMessage(parts.join(' · '))
         } else {
-          addSystemMessage('No cost data yet — send a message first.')
+          addSystemMessage('尚无费用数据 — 请先发送消息。')
         }
         break
       }
@@ -186,7 +186,7 @@ export function InputBar() {
           return `  ${active ? '\u25CF' : '\u25CB'} ${m.label} (${m.id})`
         })
         const header = version ? `Claude Code ${version}` : 'Claude Code'
-        addSystemMessage(`${header}\n\n${lines.join('\n')}\n\nSwitch model: type /model <name>\n  e.g. /model sonnet`)
+        addSystemMessage(`${header}\n\n${lines.join('\n')}\n\n切换模型: 输入 /model <名称>\n  例如: /model sonnet`)
         break
       }
       case '/mcp': {
@@ -197,9 +197,9 @@ export function InputBar() {
           })
           addSystemMessage(`MCP Servers (${tab.sessionMcpServers.length}):\n${lines.join('\n')}`)
         } else if (tab?.claudeSessionId) {
-          addSystemMessage('No MCP servers connected in this session.')
+          addSystemMessage('此会话中未连接 MCP 服务器。')
         } else {
-          addSystemMessage('No MCP data yet — send a message to start a session.')
+          addSystemMessage('尚无 MCP 数据 — 请先发送消息以启动会话。')
         }
         break
       }
@@ -208,20 +208,20 @@ export function InputBar() {
           const lines = tab.sessionSkills.map((s) => `/${s}`)
           addSystemMessage(`Available skills (${tab.sessionSkills.length}):\n${lines.join('\n')}`)
         } else if (tab?.claudeSessionId) {
-          addSystemMessage('No skills available in this session.')
+          addSystemMessage('此会话中无可用技能。')
         } else {
-          addSystemMessage('No session metadata yet — send a message first.')
+          addSystemMessage('尚无会话元数据 — 请先发送消息。')
         }
         break
       }
       case '/help': {
         const lines = [
-          '/clear — Clear conversation history',
-          '/cost — Show token usage and cost',
-          '/model — Show model info & switch models',
-          '/mcp — Show MCP server status',
-          '/skills — Show available skills',
-          '/help — Show this list',
+          '/clear — 清除对话历史',
+          '/cost — 显示用量与费用',
+          '/model — 显示模型信息并切换模型',
+          '/mcp — 显示 MCP 服务器状态',
+          '/skills — 显示可用技能',
+          '/help — 显示此列表',
         ]
         addSystemMessage(lines.join('\n'))
         break
@@ -262,11 +262,11 @@ export function InputBar() {
         setPreferredModel(match.id)
         setInput('')
         setSlashFilter(null)
-        addSystemMessage(`Model switched to ${match.label} (${match.id})`)
+        addSystemMessage(`模型已切换至 ${match.label} (${match.id})`)
       } else {
         setInput('')
         setSlashFilter(null)
-        addSystemMessage(`Unknown model "${modelMatch[1]}". Available: opus, sonnet, haiku`)
+        addSystemMessage(`未知模型 "${modelMatch[1]}"。可用模型: opus, sonnet, haiku`)
       }
       return
     }
@@ -277,7 +277,7 @@ export function InputBar() {
     if (textareaRef.current) {
       textareaRef.current.style.height = `${INPUT_MIN_HEIGHT}px`
     }
-    sendMessage(prompt || 'See attached files')
+    sendMessage(prompt || '查看附加文件')
     // Refocus after React re-renders from the state update
     requestAnimationFrame(() => textareaRef.current?.focus())
   }, [input, isBusy, sendMessage, attachments.length, showSlashMenu, slashFilter, slashIndex, handleSlashSelect])
@@ -342,7 +342,7 @@ export function InputBar() {
     try {
       stream = await navigator.mediaDevices.getUserMedia({ audio: true })
     } catch {
-      setVoiceError('Microphone permission denied.')
+      setVoiceError('麦克风权限被拒绝。')
       return
     }
     const mimeType = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : 'audio/webm'
@@ -359,10 +359,10 @@ export function InputBar() {
         const result = await window.clui.transcribeAudio(wavBase64)
         if (result.error) setVoiceError(result.error)
         else if (result.transcript) setInput((prev) => (prev ? `${prev} ${result.transcript}` : result.transcript!))
-      } catch (err: any) { setVoiceError(`Voice failed: ${err.message}`) }
+      } catch (err: any) { setVoiceError(`语音识别失败: ${err.message}`) }
       finally { setVoiceState('idle') }
     }
-    recorder.onerror = () => { stream.getTracks().forEach((t) => t.stop()); setVoiceError('Recording failed.'); setVoiceState('idle') }
+    recorder.onerror = () => { stream.getTracks().forEach((t) => t.stop()); setVoiceError('录音失败。'); setVoiceState('idle') }
     mediaRecorderRef.current = recorder
     setVoiceState('recording')
     recorder.start()
@@ -409,14 +409,14 @@ export function InputBar() {
               onPaste={handlePaste}
               placeholder={
                 isConnecting
-                  ? 'Initializing...'
+                  ? '初始化中...'
                   : voiceState === 'recording'
-                    ? 'Recording... ✓ to confirm, ✕ to cancel'
+                    ? '录音中... ✓ 确认, ✕ 取消'
                     : voiceState === 'transcribing'
-                      ? 'Transcribing...'
+                      ? '转录中...'
                       : isBusy
-                        ? 'Type to queue a message...'
-                        : 'Ask Claude Code anything...'
+                        ? '输入以排队消息...'
+                        : '向 Claude Code 提问...'
               }
               rows={1}
               className="w-full bg-transparent resize-none"
@@ -448,7 +448,7 @@ export function InputBar() {
                       onClick={handleSend}
                       className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"
                       style={{ background: colors.sendBg, color: colors.textOnAccent }}
-                      title={isBusy ? 'Queue message' : 'Send (Enter)'}
+                      title={isBusy ? '排队消息' : '发送（Enter）'}
                     >
                       <ArrowUp size={16} weight="bold" />
                     </button>
@@ -467,14 +467,14 @@ export function InputBar() {
               onPaste={handlePaste}
               placeholder={
                 isConnecting
-                  ? 'Initializing...'
+                  ? '初始化中...'
                   : voiceState === 'recording'
-                    ? 'Recording... ✓ to confirm, ✕ to cancel'
+                    ? '录音中... ✓ 确认, ✕ 取消'
                     : voiceState === 'transcribing'
-                      ? 'Transcribing...'
+                      ? '转录中...'
                       : isBusy
-                        ? 'Type to queue a message...'
-                        : 'Ask Claude Code anything...'
+                        ? '输入以排队消息...'
+                        : '向 Claude Code 提问...'
               }
               rows={1}
               className="flex-1 bg-transparent resize-none"
@@ -506,7 +506,7 @@ export function InputBar() {
                       onClick={handleSend}
                       className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"
                       style={{ background: colors.sendBg, color: colors.textOnAccent }}
-                      title={isBusy ? 'Queue message' : 'Send (Enter)'}
+                      title={isBusy ? '排队消息' : '发送（Enter）'}
                     >
                       <ArrowUp size={16} weight="bold" />
                     </button>
@@ -554,7 +554,7 @@ function VoiceButtons({ voiceState, isConnecting, colors, onToggle, onCancel, on
             onClick={onCancel}
             className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"
             style={{ background: colors.surfaceHover, color: colors.textTertiary }}
-            title="Cancel recording"
+            title="取消录音"
           >
             <X size={15} weight="bold" />
           </button>
@@ -563,7 +563,7 @@ function VoiceButtons({ voiceState, isConnecting, colors, onToggle, onCancel, on
             onClick={onStop}
             className="w-9 h-9 rounded-full flex items-center justify-center transition-colors"
             style={{ background: colors.accent, color: colors.textOnAccent }}
-            title="Confirm recording"
+            title="确认录音"
           >
             <Check size={15} weight="bold" />
           </button>
@@ -589,7 +589,7 @@ function VoiceButtons({ voiceState, isConnecting, colors, onToggle, onCancel, on
               background: colors.micBg,
               color: isConnecting ? colors.micDisabled : colors.micColor,
             }}
-            title="Voice input"
+            title="语音输入"
           >
             <Microphone size={16} />
           </button>
@@ -609,7 +609,7 @@ async function blobToWavBase64(blob: Blob): Promise<string> {
   const mono = mixToMono(decoded)
   const inputRms = rmsLevel(mono)
   if (inputRms < 0.003) {
-    throw new Error('No voice detected. Check microphone permission and speak closer to the mic.')
+    throw new Error('未检测到语音。请检查麦克风权限并靠近麦克风说话。')
   }
   const resampled = resampleLinear(mono, decoded.sampleRate, 16000)
   const normalized = normalizePcm(resampled)

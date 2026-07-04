@@ -133,7 +133,7 @@ function makeLocalTab(): TabState {
     permissionDenied: null,
     attachments: [],
     messages: [],
-    title: 'New Tab',
+    title: '新建标签页',
     lastResult: null,
     sessionModel: null,
     sessionTools: [],
@@ -334,7 +334,7 @@ export const useSessionStore = create<State>((set, get) => ({
     set({ marketplaceOpen: false, isExpanded: true })
     // Small delay to let the UI transition
     setTimeout(() => {
-      get().sendMessage('Help me create a new Claude Code skill')
+      get().sendMessage('帮我创建一个新的 Claude Code 技能')
     }, 100)
   },
 
@@ -389,7 +389,7 @@ export const useSessionStore = create<State>((set, get) => ({
         ...makeLocalTab(),
         id: tabId,
         claudeSessionId: sessionId,
-        title: title || 'Resumed Session',
+        title: title || '恢复的会话',
         workingDirectory: defaultDir,
         hasChosenDirectory: !!projectPath,
         messages,
@@ -404,7 +404,7 @@ export const useSessionStore = create<State>((set, get) => ({
     } catch {
       const tab = makeLocalTab()
       tab.claudeSessionId = sessionId
-      tab.title = title || 'Resumed Session'
+      tab.title = title || '恢复的会话'
       tab.workingDirectory = defaultDir
       tab.hasChosenDirectory = !!projectPath
       set((s) => ({
@@ -449,7 +449,7 @@ export const useSessionStore = create<State>((set, get) => ({
           permissionQueue: remaining,
           currentActivity: remaining.length > 0
             ? `Waiting for permission: ${remaining[0].toolTitle}`
-            : 'Working...',
+            : '工作中...',
         }
       }),
     }))
@@ -589,7 +589,7 @@ export const useSessionStore = create<State>((set, get) => ({
           ...withEffectiveBase,
           status: 'connecting' as TabStatus,
           activeRequestId: requestId,
-          currentActivity: 'Starting...',
+          currentActivity: '启动中...',
           title,
           attachments: [],
           messages: [
@@ -639,7 +639,7 @@ export const useSessionStore = create<State>((set, get) => ({
             // Don't change status/activity for warmup inits — they're invisible
             if (!event.isWarmup) {
               updated.status = 'running'
-              updated.currentActivity = 'Thinking...'
+              updated.currentActivity = '思考中...'
               // Move the first queued prompt into the timeline (it's now being processed)
               if (updated.queuedPrompts.length > 0) {
                 const [nextPrompt, ...rest] = updated.queuedPrompts
@@ -653,7 +653,7 @@ export const useSessionStore = create<State>((set, get) => ({
             break
 
           case 'text_chunk': {
-            updated.currentActivity = 'Writing...'
+            updated.currentActivity = '写作中...'
             const lastMsg = updated.messages[updated.messages.length - 1]
             if (lastMsg?.role === 'assistant' && !lastMsg.toolName) {
               updated.messages = [
@@ -670,7 +670,7 @@ export const useSessionStore = create<State>((set, get) => ({
           }
 
           case 'tool_call':
-            updated.currentActivity = `Running ${event.toolName}...`
+            updated.currentActivity = `运行 ${event.toolName}...`
             updated.messages = [
               ...updated.messages,
               {
@@ -817,7 +817,7 @@ export const useSessionStore = create<State>((set, get) => ({
             updated.permissionDenied = null
             updated.messages = [
               ...updated.messages,
-              { id: nextMsgId(), role: 'system', content: `Error: ${event.message}`, timestamp: Date.now() },
+              { id: nextMsgId(), role: 'system', content: `错误: ${event.message}`, timestamp: Date.now() },
             ]
             break
 
@@ -832,7 +832,7 @@ export const useSessionStore = create<State>((set, get) => ({
               {
                 id: nextMsgId(),
                 role: 'system',
-                content: `Session ended unexpectedly (exit ${event.exitCode})`,
+                content: `会话意外结束（退出码 ${event.exitCode}）`,
                 timestamp: Date.now(),
               },
             ]
@@ -851,7 +851,7 @@ export const useSessionStore = create<State>((set, get) => ({
               })),
             }
             updated.permissionQueue = [...updated.permissionQueue, newReq]
-            updated.currentActivity = `Waiting for permission: ${event.toolName}`
+            updated.currentActivity = `等待权限: ${event.toolName}`
             break
           }
 
@@ -862,7 +862,7 @@ export const useSessionStore = create<State>((set, get) => ({
                 {
                   id: nextMsgId(),
                   role: 'system',
-                  content: `Rate limited (${event.rateLimitType}). Resets at ${new Date(event.resetsAt).toLocaleTimeString()}.`,
+                  content: `速率限制（${event.rateLimitType}）。重置时间 ${new Date(event.resetsAt).toLocaleTimeString()}。`,
                   timestamp: Date.now(),
                 },
               ]
@@ -899,7 +899,7 @@ export const useSessionStore = create<State>((set, get) => ({
 
         // Deduplicate: skip if the last message is already an error for this failure
         const lastMsg = t.messages[t.messages.length - 1]
-        const alreadyHasError = lastMsg?.role === 'system' && lastMsg.content.startsWith('Error:')
+        const alreadyHasError = lastMsg?.role === 'system' && lastMsg.content.startsWith('错误:')
 
         return {
           ...t,
@@ -914,7 +914,7 @@ export const useSessionStore = create<State>((set, get) => ({
                 {
                   id: nextMsgId(),
                   role: 'system' as const,
-                  content: `Error: ${error.message}${error.stderrTail.length > 0 ? '\n\n' + error.stderrTail.slice(-5).join('\n') : ''}`,
+                  content: `错误: ${error.message}${error.stderrTail.length > 0 ? '\n\n' + error.stderrTail.slice(-5).join('\n') : ''}`,
                   timestamp: Date.now(),
                 },
               ],

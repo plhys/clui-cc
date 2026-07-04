@@ -39,7 +39,7 @@ export function useHealthReconciliation() {
           // Backend says dead but UI thinks it's running → unstick
           if (healthEntry.status === 'dead') {
             changed = true
-            return { ...t, status: 'dead' as const, currentActivity: 'Session ended', activeRequestId: null }
+            return { ...t, status: 'dead' as const, currentActivity: '会话已结束', activeRequestId: null }
           }
 
           // Backend says idle but UI thinks it's running → unstick

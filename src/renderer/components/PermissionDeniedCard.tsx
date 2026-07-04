@@ -49,14 +49,14 @@ export function PermissionDeniedCard({ tools, sessionId, projectPath, onDismiss 
         >
           <ShieldWarning size={14} style={{ color: colors.statusError }} />
           <span className="text-[12px] font-semibold" style={{ color: colors.statusError }}>
-            Tools Denied by Permission Settings
+            工具被权限设置拒绝
           </span>
         </div>
 
         {/* Body */}
         <div className="px-3 py-2">
           <p className="text-[11px] leading-[1.5] mb-2" style={{ color: colors.textSecondary }}>
-            Interactive approvals are not supported in the current CLI mode.
+            当前 CLI 模式不支持交互式审批。
             {toolNames.length > 0 && (
               <> Denied: <span style={{ color: colors.textPrimary }}>{toolNames.join(', ')}</span>.</>
             )}
@@ -101,7 +101,7 @@ export function PermissionDeniedCard({ tools, sessionId, projectPath, onDismiss 
                 }}
               >
                 <ArrowSquareOut size={12} />
-                Open in CLI
+                在终端中打开
               </button>
             )}
             <button
@@ -119,7 +119,7 @@ export function PermissionDeniedCard({ tools, sessionId, projectPath, onDismiss 
                 e.currentTarget.style.background = colors.surfaceHover
               }}
             >
-              Dismiss
+              关闭
             </button>
           </div>
         </div>

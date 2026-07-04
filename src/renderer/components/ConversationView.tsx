@@ -161,7 +161,7 @@ export function ConversationView() {
               className="text-[11px] px-3 py-1 rounded-full transition-colors"
               style={{ color: colors.textTertiary, border: `1px solid ${colors.toolBorder}` }}
             >
-              Load {Math.min(PAGE_SIZE, hiddenCount)} older messages ({hiddenCount} hidden)
+              Load {Math.min(PAGE_SIZE, hiddenCount)} 条更早的消息（共 {hiddenCount} 条隐藏）
             </button>
           </div>
         )}
@@ -245,24 +245,24 @@ export function ConversationView() {
                 <span className="w-[4px] h-[4px] rounded-full animate-bounce-dot" style={{ background: colors.statusRunning, animationDelay: '150ms' }} />
                 <span className="w-[4px] h-[4px] rounded-full animate-bounce-dot" style={{ background: colors.statusRunning, animationDelay: '300ms' }} />
               </span>
-              <span style={{ color: colors.textSecondary }}>{tab.currentActivity || 'Working...'}</span>
+              <span style={{ color: colors.textSecondary }}>{tab.currentActivity || '工作中...'}</span>
             </span>
           )}
 
           {isDead && (
-            <span style={{ color: colors.statusError, fontSize: 11 }}>Session ended unexpectedly</span>
+            <span style={{ color: colors.statusError, fontSize: 11 }}>会话意外结束</span>
           )}
 
           {isFailed && (
             <span className="flex items-center gap-1.5">
-              <span style={{ color: colors.statusError, fontSize: 11 }}>Failed</span>
+              <span style={{ color: colors.statusError, fontSize: 11 }}>失败</span>
               <button
                 onClick={handleRetry}
                 className="flex items-center gap-1 rounded-full px-2 py-0.5 transition-colors"
                 style={{ color: colors.accent, fontSize: 11 }}
               >
                 <ArrowCounterClockwise size={10} />
-                Retry
+                重试
               </button>
             </span>
           )}
@@ -310,10 +310,10 @@ function EmptyState() {
         }}
       >
         <FolderOpen size={13} />
-        Choose folder
+        选择文件夹
       </button>
       <span className="text-[11px]" style={{ color: colors.textTertiary }}>
-        Press <strong style={{ color: colors.textSecondary }}>⌥ + Space</strong> to show/hide this overlay
+        按 <strong style={{ color: colors.textSecondary }}>⌥ + Space</strong> 显示/隐藏此面板
       </span>
     </div>
   )
@@ -346,10 +346,10 @@ function CopyButton({ text }: { text: string }) {
         color: copied ? colors.statusComplete : colors.textTertiary,
         border: 'none',
       }}
-      title="Copy response"
+      title="复制回复"
     >
       {copied ? <Check size={11} /> : <Copy size={11} />}
-      <span>{copied ? 'Copied' : 'Copy'}</span>
+      <span>{copied ? '已复制' : '复制'}</span>
     </motion.button>
   )
 }
@@ -378,10 +378,10 @@ function InterruptButton({ tabId }: { tabId: string }) {
       }}
       onMouseEnter={(e) => { e.currentTarget.style.background = colors.statusErrorBg }}
       onMouseLeave={(e) => { e.currentTarget.style.background = 'transparent' }}
-      title="Stop current task"
+      title="停止当前任务"
     >
       <Square size={9} weight="fill" />
-      <span>Interrupt</span>
+          <span>中断</span>
     </motion.button>
   )
 }
@@ -526,7 +526,7 @@ function ImageCard({ src, alt, colors }: { src?: string; alt?: string; colors: R
         title={src}
       >
         <Globe size={12} />
-        Image unavailable{alt ? ` — ${alt}` : ''}
+        图片不可用{alt ? ` — ${alt}` : ''}
       </button>
     )
   }
@@ -680,7 +680,7 @@ function ToolGroup({ tools, skipMotion }: { tools: Message[]; skipMotion?: boole
           >
             <CaretDown size={10} style={{ color: colors.textMuted }} />
             <span className="text-[11px]" style={{ color: colors.textMuted }}>
-              Used {tools.length} tool{tools.length !== 1 ? 's' : ''}
+              使用了 {tools.length} 个工具
             </span>
           </div>
         )}
@@ -798,7 +798,7 @@ function ToolGroup({ tools, skipMotion }: { tools: Message[]; skipMotion?: boole
                       return null
                     })()}
 
-                    {/* Result badge */}
+                    {/* Result 徽章 */}
                     {!isRunning && (
                       <span
                         className="inline-block text-[10px] mt-0.5 px-1.5 py-[1px] rounded"
@@ -807,14 +807,14 @@ function ToolGroup({ tools, skipMotion }: { tools: Message[]; skipMotion?: boole
                           color: tool.toolStatus === 'error' ? colors.statusError : colors.textMuted,
                         }}
                       >
-                        Result
+                        结果
                       </span>
                     )}
 
                     {isRunning && (
                       <span className="text-[10px] mt-0.5 block" style={{ color: colors.textMuted }}>
-                        running...
-                      </span>
+                        运行中...
+                    </span>
                     )}
                   </div>
                 </div>

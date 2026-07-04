@@ -132,7 +132,7 @@ export function SettingsPopover() {
         onClick={handleToggle}
         className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full transition-colors"
         style={{ color: colors.textTertiary }}
-        title="Settings"
+        title="设置"
       >
         <DotsThree size={16} weight="bold" />
       </button>
@@ -168,7 +168,7 @@ export function SettingsPopover() {
                 <div className="flex items-center gap-2 min-w-0">
                   <ArrowsOutSimple size={14} style={{ color: colors.textTertiary }} />
                   <div className="text-[12px] font-medium" style={{ color: colors.textPrimary }}>
-                    Full width
+                    全宽
                   </div>
                 </div>
                 <RowToggle
@@ -177,7 +177,7 @@ export function SettingsPopover() {
                     setExpandedUI(next)
                   }}
                   colors={colors}
-                  label="Toggle full width panel"
+                  label="切换全宽面板"
                 />
               </div>
             </div>
@@ -190,14 +190,14 @@ export function SettingsPopover() {
                 <div className="flex items-center gap-2 min-w-0">
                   <Bell size={14} style={{ color: colors.textTertiary }} />
                   <div className="text-[12px] font-medium" style={{ color: colors.textPrimary }}>
-                    Notification sound
+                    通知声音
                   </div>
                 </div>
                 <RowToggle
                   checked={soundEnabled}
                   onChange={setSoundEnabled}
                   colors={colors}
-                  label="Toggle notification sound"
+                  label="切换通知声音"
                 />
               </div>
             </div>
@@ -210,14 +210,14 @@ export function SettingsPopover() {
                 <div className="flex items-center gap-2 min-w-0">
                   <Moon size={14} style={{ color: colors.textTertiary }} />
                   <div className="text-[12px] font-medium" style={{ color: colors.textPrimary }}>
-                    Dark theme
+                    深色主题
                   </div>
                 </div>
                 <RowToggle
                   checked={themeMode === 'dark'}
                   onChange={(next) => setThemeMode(next ? 'dark' : 'light')}
                   colors={colors}
-                  label="Toggle dark theme"
+                  label="切换深色主题"
                 />
               </div>
             </div>

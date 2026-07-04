@@ -10,6 +10,9 @@ import { log as _log, LOG_FILE, flushLogs } from './logger'
 import { getCliEnv } from './cli-env'
 import { IPC } from '../shared/types'
 import type { RunOptions, NormalizedEvent, EnrichedError } from '../shared/types'
+import { createPetWindow, createBubbleWindow } from './pet/pet-windows'
+import { setupPetIPC } from './pet/pet-ipc'
+import { notifyPetEvent } from './pet/pet-ipc'
 
 const DEBUG_MODE = process.env.CLUI_DEBUG === '1'
 const SPACES_DEBUG = DEBUG_MODE || process.env.CLUI_SPACES_DEBUG === '1'
@@ -73,7 +76,7 @@ const controlPlane = new ControlPlane(INTERACTIVE_PTY)
 // Keep native width fixed to avoid renderer animation vs setBounds race.
 // The UI itself still launches in compact mode; extra width is transparent/click-through.
 const BAR_WIDTH = 1040
-const PILL_HEIGHT = 720  // Fixed native window height — extra room for expanded UI + shadow buffers
+const PILL_HEIGHT = 1040  // Fixed native window height — tall enough for marketplace panel + chat card
 const PILL_BOTTOM_MARGIN = 24
 
 // ─── Broadcast to renderer ───
@@ -122,6 +125,7 @@ function scheduleToggleSnapshots(toggleId: number, phase: 'show' | 'hide'): void
 
 controlPlane.on('event', (tabId: string, event: NormalizedEvent) => {
   broadcast('clui:normalized-event', tabId, event)
+  try { notifyPetEvent(event) } catch {}
 })
 
 controlPlane.on('tab-status-change', (tabId: string, newStatus: string, oldStatus: string) => {
@@ -295,8 +299,8 @@ function toggleWindow(source = 'unknown'): void {
 }
 
 // ─── Resize ───
-// Fixed-height mode: ignore renderer resize events to prevent jank.
-// The native window stays at PILL_HEIGHT; all expand/collapse happens inside the renderer.
+// Fixed-height mode: the native window is always tall enough to hold
+// the marketplace panel. Expand/collapse happens inside the renderer.
 
 ipcMain.on(IPC.RESIZE_HEIGHT, () => {
   // No-op — fixed height window, no dynamic resize
@@ -1187,6 +1191,10 @@ app.whenReady().then(async () => {
 
   createWindow()
   snapshotWindowState('after createWindow')
+
+  createPetWindow()
+  createBubbleWindow()
+  setupPetIPC(mainWindow)
 
   if (SPACES_DEBUG) {
     mainWindow?.on('show', () => snapshotWindowState('event window show'))

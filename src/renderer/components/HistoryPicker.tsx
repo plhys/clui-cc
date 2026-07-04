@@ -10,12 +10,12 @@ import type { SessionMeta } from '../../shared/types'
 function formatTimeAgo(isoDate: string): string {
   const diff = Date.now() - new Date(isoDate).getTime()
   const mins = Math.floor(diff / 60000)
-  if (mins < 1) return 'just now'
-  if (mins < 60) return `${mins}m ago`
+  if (mins < 1) return '刚刚'
+  if (mins < 60) return `${mins}分钟前`
   const hours = Math.floor(mins / 60)
-  if (hours < 24) return `${hours}h ago`
+  if (hours < 24) return `${hours}小时前`
   const days = Math.floor(hours / 24)
-  if (days < 7) return `${days}d ago`
+  if (days < 7) return `${days}天前`
   return new Date(isoDate).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })
 }
 
@@ -99,7 +99,7 @@ export function HistoryPicker() {
     setOpen(false)
     const title = session.firstMessage
       ? (session.firstMessage.length > 30 ? session.firstMessage.substring(0, 27) + '...' : session.firstMessage)
-      : session.slug || 'Resumed'
+      : session.slug || '恢复的会话'
     void resumeSession(session.sessionId, title, effectiveProjectPath)
   }
 
@@ -110,7 +110,7 @@ export function HistoryPicker() {
         onClick={handleToggle}
         className="flex-shrink-0 w-6 h-6 flex items-center justify-center rounded-full transition-colors"
         style={{ color: colors.textTertiary }}
-        title="Resume a previous session"
+        title="恢复之前的会话"
       >
         <Clock size={13} />
       </button>
@@ -143,19 +143,19 @@ export function HistoryPicker() {
           }}
         >
           <div className="px-3 py-2 text-[11px] font-medium flex-shrink-0" style={{ color: colors.textTertiary, borderBottom: `1px solid ${colors.popoverBorder}` }}>
-            Recent Sessions
+            最近的会话
           </div>
 
           <div className="overflow-y-auto py-1" style={{ maxHeight: pos.maxHeight != null ? undefined : 180 }}>
             {loading && (
               <div className="px-3 py-4 text-center text-[11px]" style={{ color: colors.textTertiary }}>
-                Loading...
+                加载中...
               </div>
             )}
 
             {!loading && sessions.length === 0 && (
               <div className="px-3 py-4 text-center text-[11px]" style={{ color: colors.textTertiary }}>
-                No previous sessions found
+                没有找到之前的会话
               </div>
             )}
 

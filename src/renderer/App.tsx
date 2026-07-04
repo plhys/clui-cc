@@ -63,7 +63,6 @@ export default function App() {
       }
     })
   }, [])
-
   // Shared drag ref — must be declared before the setIgnoreMouseEvents effect so both closures can read it
   const dragRef = useRef<{ startX: number; startY: number } | null>(null)
 
@@ -315,7 +314,7 @@ export default function App() {
                 {/* btn-1: Attach (front, rightmost) */}
                 <button
                   className="stack-btn stack-btn-1 glass-surface"
-                  title="Attach file"
+                  title="附加文件"
                   onClick={handleAttachFile}
                   disabled={isRunning}
                 >
@@ -324,7 +323,7 @@ export default function App() {
                 {/* btn-2: Screenshot (middle) */}
                 <button
                   className="stack-btn stack-btn-2 glass-surface"
-                  title="Take screenshot"
+                  title="截取屏幕"
                   onClick={handleScreenshot}
                   disabled={isRunning}
                 >
@@ -333,7 +332,7 @@ export default function App() {
                 {/* btn-3: Skills (back, leftmost) */}
                 <button
                   className="stack-btn stack-btn-3 glass-surface"
-                  title="Skills & Plugins"
+                  title="技能与插件"
                   onClick={() => useSessionStore.getState().toggleMarketplace()}
                   disabled={isRunning}
                 >
